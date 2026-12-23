@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "asup",
+  "name": "Asupnimer",
+  "version": "0.1.0",
+  "homepage": "https://www.asup.autos",
+  "description": "Nguồn anime vietsub/thuyết minh tổng hợp.",
+  "language": "vi",
+  "nsfw": false,
+  "icon": "icon.png",
+  "abi_version": 1,
+  "license": "MIT",
+  "capabilities": [
+    "home",
+    "search",
+    "detail",
+    "episodes",
+    "seasons",
+    "resolve_stream",
+    "dub_track",
+    "recommendations",
+    "listings"
+  ],
+  "wasm": "plugin.wasm"
+}
