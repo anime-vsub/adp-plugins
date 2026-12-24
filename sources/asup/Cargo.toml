@@ -2,6 +2,15 @@
 name = "adp_asup"
 version = "0.1.0"
 edition = "2021"
+description = "Nguồn anime vietsub/thuyết minh tổng hợp."
+homepage = "https://www.asup.autos"
+license = "MIT"
+
+[package.metadata.adp]
+id = "asup"
+name = "Asupnimer"
+languages = ["vi"]
+nsfw = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]

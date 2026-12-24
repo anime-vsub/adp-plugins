@@ -7,7 +7,7 @@ scaffolded with the [`adp` CLI](../adp-sdk) and published as a `.adp` package in
 ## Repository layout
 
 ```text
-sources/<id>/   Plugin crate (manifest.json, src/, tests/, examples/, ...)
+sources/<id>/   Plugin crate (Cargo metadata, src/, tests/, examples/, ...)
 public/         Built .adp packages and generated index.json
 ```
 
@@ -30,6 +30,9 @@ Initialize a new source crate with the SDK CLI, then implement it:
 # Package a plugin into public/
 ../adp-sdk/target/debug/adp package sources/asup --out ../../public/asup.adp
 ../adp-sdk/target/debug/adp verify public/asup.adp
+
+# Package metadata comes from [package.metadata.adp] in Cargo.toml; the
+# generated manifest.json is gitignored.
 
 # Regenerate the repository index served to the app
 ../adp-sdk/target/debug/adp repo index public --out public/index.json \

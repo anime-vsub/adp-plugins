@@ -41,10 +41,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("first: {}\n  {}", target.title, target.url);
 
     println!("\n== detail");
-    let detail = provider.get_detail(MediaRef {
-        id: target.id.clone(),
-        url: target.url.clone(),
-    })?;
+    let detail = provider.get_update_detail(
+        MediaRef {
+            id: target.id.clone(),
+            url: target.url.clone(),
+        },
+        true,
+        true,
+    )?;
     println!("title: {}", detail.card.title);
     println!("genres: {:?}", detail.genres);
     println!("country: {:?}", detail.country);

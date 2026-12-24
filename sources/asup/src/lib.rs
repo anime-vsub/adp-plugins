@@ -18,9 +18,9 @@ mod plugin;
 use std::sync::Mutex;
 
 use api::{
-    Capability, HomeFeed, HomeSection, Listing, ListingKind, MediaCard, MediaDetail, MediaRef,
-    PagedRequest, PluginError, ResolvedStream, Result, SearchPage, SearchQuery, ServerGroup,
-    SourceMeta, SourcePlugin, StreamRequest, StreamSource,
+    HomeFeed, HomeSection, Listing, ListingKind, MediaCard, MediaDetail, MediaRef, PagedRequest,
+    PluginError, ResolvedStream, Result, SearchPage, SearchQuery, SourceMeta, SourcePlugin,
+    StreamRequest, StreamSource,
 };
 
 pub const SOURCE_ID: &str = "asup";
@@ -292,21 +292,9 @@ impl SourcePlugin for AsupProvider {
             name: "Asupnimer".to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
             homepage: html::BASE_URL.to_string(),
-            icon: Some(format!("{}/favicon.ico", html::BASE_URL)),
             description: Some("Nguồn anime vietsub/thuyết minh tổng hợp.".to_string()),
-            language: Some("vi".to_string()),
+            languages: vec!["vi".to_string()],
             nsfw: Some(false),
-            capabilities: vec![
-                Capability::Home,
-                Capability::Search,
-                Capability::Detail,
-                Capability::Episodes,
-                Capability::Seasons,
-                Capability::ResolveStream,
-                Capability::DubTrack,
-                Capability::Recommendations,
-                Capability::Listings,
-            ],
         }
     }
 
@@ -475,36 +463,43 @@ impl SourcePlugin for AsupProvider {
         })
     }
 
-    fn get_detail(&self, media: MediaRef) -> Result<MediaDetail> {
-        let id = if media.id.is_empty() {
-            html::path_id(&media.url)
-        } else {
-            media.id.clone()
-        };
-        if let Some(detail) = self.cached_detail(&id) {
-            return Ok(detail);
+    fn get_update_detail(
+        &self,
+        media: MediaRef,
+        update_details: bool,
+        update_episodes: bool,
+    ) -> Result<MediaDetail> {
+        let mut detail = self.fetch_detail(media)?;
+        if !update_details {
+            return Ok(MediaDetail {
+                card: MediaCard {
+                    id: detail.card.id,
+                    url: detail.card.url,
+                    ..Default::default()
+                },
+                groups: if update_episodes {
+                    detail.groups
+                } else {
+                    Vec::new()
+                },
+                playable_episode_count: if update_episodes {
+                    detail.playable_episode_count
+                } else {
+                    0
+                },
+                ..Default::default()
+            });
         }
-
-        let url = if media.url.is_empty() {
-            format!("{}/{id}.html", html::BASE_URL)
-        } else {
-            media.url.clone()
-        };
-        let page = self.get(url.clone())?;
-        let detail = self.detail_from_html(&page, &url, &id)?;
-        let labels = html::related_labels_from_post(&page);
-        self.remember_labels(&id, &labels);
-        self.remember_detail(&detail);
+        if !update_episodes {
+            detail.groups.clear();
+            detail.playable_episode_count = 0;
+        }
         Ok(detail)
-    }
-
-    fn get_episodes(&self, media: MediaRef) -> Result<Vec<ServerGroup>> {
-        Ok(self.get_detail(media)?.groups)
     }
 
     fn get_recommendations(&self, media: MediaRef, limit: u32) -> Result<Vec<MediaCard>> {
         let limit = limit.clamp(1, 30) as usize;
-        let detail = self.get_detail(media)?;
+        let detail = self.fetch_detail(media)?;
         let id = detail.card.id.clone();
         let current_url = detail.card.url.clone();
 
@@ -557,7 +552,7 @@ impl SourcePlugin for AsupProvider {
     }
 
     fn resolve_stream(&self, request: StreamRequest) -> Result<ResolvedStream> {
-        let detail = self.get_detail(request.media)?;
+        let detail = self.fetch_detail(request.media)?;
         let group = detail
             .groups
             .get(request.group_index as usize)
@@ -590,6 +585,29 @@ impl SourcePlugin for AsupProvider {
 }
 
 impl AsupProvider {
+    fn fetch_detail(&self, media: MediaRef) -> Result<MediaDetail> {
+        let id = if media.id.is_empty() {
+            html::path_id(&media.url)
+        } else {
+            media.id.clone()
+        };
+        if let Some(detail) = self.cached_detail(&id) {
+            return Ok(detail);
+        }
+
+        let url = if media.url.is_empty() {
+            format!("{}/{id}.html", html::BASE_URL)
+        } else {
+            media.url.clone()
+        };
+        let page = self.get(url.clone())?;
+        let detail = self.detail_from_html(&page, &url, &id)?;
+        let labels = html::related_labels_from_post(&page);
+        self.remember_labels(&id, &labels);
+        self.remember_detail(&detail);
+        Ok(detail)
+    }
+
     fn html_card(&self, url: &str) -> Result<MediaCard> {
         let page = self.get(url.to_string())?;
         let parsed = html::ParsedHtml::parse(&page);

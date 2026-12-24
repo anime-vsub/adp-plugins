@@ -2,24 +2,15 @@
   "plugins": [
     {
       "abi_version": 1,
-      "capabilities": [
-        "home",
-        "search",
-        "detail",
-        "episodes",
-        "seasons",
-        "resolve_stream",
-        "dub_track",
-        "recommendations",
-        "listings"
-      ],
       "description": "Nguồn anime vietsub/thuyết minh tổng hợp.",
       "file": "asup.adp",
       "id": "asup",
-      "language": "vi",
+      "languages": [
+        "vi"
+      ],
       "name": "Asupnimer",
       "nsfw": false,
-      "size": 191777,
+      "size": 191733,
       "url": "https://raw.githubusercontent.com/anime-vsub/adp-plugins/main/public/asup.adp",
       "version": "0.1.0"
     }

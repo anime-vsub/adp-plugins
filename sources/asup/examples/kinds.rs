@@ -19,10 +19,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     'sections: for section in &home.sections {
         for card in section.items.iter().take(6) {
-            let detail = match provider.get_detail(MediaRef {
-                id: card.id.clone(),
-                url: card.url.clone(),
-            }) {
+            let detail = match provider.get_update_detail(
+                MediaRef {
+                    id: card.id.clone(),
+                    url: card.url.clone(),
+                },
+                true,
+                true,
+            ) {
                 Ok(detail) => detail,
                 Err(error) => {
                     println!("skip {}: {error}", card.title);
