@@ -1,13 +1,15 @@
 //! Native HTTP transport used by the host application.
 //!
-//! Deliberately kept out of `api`: the parser never sees this type, it only
-//! sees the [`api::HttpTransport`] trait. A WASM build swaps this file for a
-//! `fetch`-based implementation without touching provider code.
+//! Deliberately kept out of `api`: plugins only see the
+//! [`api::HttpTransport`] trait; guest builds perform requests through the
+//! host `adp::http_request` import instead.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use api::{HttpMethod, HttpRequest, HttpResponse, HttpTransport, PluginError, Result};
+use reqwest::blocking::Client;
+use reqwest::redirect::Policy;
 
 /// Minimum spacing between two outbound requests to the same host. The source
 /// rate limits aggressively and a scraper hammering it would get blocked.
@@ -24,19 +26,20 @@ pub const APP_USER_AGENT: &str = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/53
 
 #[derive(Debug)]
 pub struct NativeTransport {
-    agent: ureq::Agent,
+    client: Client,
     last_request: Mutex<Option<Instant>>,
 }
 
 impl NativeTransport {
     pub fn new() -> Self {
-        let agent = ureq::AgentBuilder::new()
+        let client = Client::builder()
             .user_agent(APP_USER_AGENT)
             .timeout(Duration::from_millis(DEFAULT_TIMEOUT_MS))
-            .redirects(5)
-            .build();
+            .redirect(Policy::limited(5))
+            .build()
+            .expect("failed to build HTTP client");
         Self {
-            agent,
+            client,
             last_request: Mutex::new(None),
         }
     }
@@ -85,88 +88,63 @@ impl NativeTransport {
         let timeout = Duration::from_millis(request.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS));
 
         let mut builder = match request.method {
-            HttpMethod::Get => self.agent.get(&request.url),
-            HttpMethod::Post => self.agent.post(&request.url),
+            HttpMethod::Get => self.client.get(&request.url),
+            HttpMethod::Post => self.client.post(&request.url),
         };
         for (name, value) in &request.headers {
-            builder = builder.set(name, value);
+            builder = builder.header(name, value);
         }
         builder = builder.timeout(timeout);
 
-        let result = if let Some(body) = &request.body {
-            builder.send_string(body)
+        let response = if let Some(body) = &request.body {
+            builder.body(body.clone())
         } else {
-            builder.call()
-        };
-
-        match result {
-            Ok(response) => {
-                let status = response.status();
-                let final_url = response.get_url().to_string();
-                let headers = response
-                    .headers_names()
-                    .into_iter()
-                    .filter_map(|name| {
-                        response
-                            .header(&name)
-                            .map(|value| (name, value.to_string()))
-                    })
-                    .collect();
-                let body = response
-                    .into_string()
-                    .map_err(|e| PluginError::Network(e.to_string()))?;
-                Ok(HttpResponse {
-                    status,
-                    headers,
-                    body,
-                    final_url,
-                })
-            }
-            Err(ureq::Error::Status(status, response)) => {
-                let headers = response
-                    .headers_names()
-                    .into_iter()
-                    .filter_map(|name| {
-                        response
-                            .header(&name)
-                            .map(|value| (name, value.to_string()))
-                    })
-                    .collect();
-                let body = response.into_string().unwrap_or_default();
-                let error = if status == 429 {
-                    PluginError::RateLimited {
-                        retry_after_ms: Some(2_000),
-                    }
-                } else {
-                    PluginError::HttpStatus {
-                        status,
-                        url: request.url.clone(),
-                    }
-                };
-                // Keep the body so callers may still salvage something.
-                let _ = body;
-                Ok(HttpResponse {
-                    status,
-                    headers,
-                    body: String::new(),
-                    final_url: request.url.clone(),
-                })
-                .and_then(|response| {
-                    if (200..300).contains(&response.status) {
-                        Ok(response)
-                    } else {
-                        Err(error)
-                    }
-                })
-            }
-            Err(ureq::Error::Transport(transport)) => {
-                let message = transport.to_string();
-                if message.to_lowercase().contains("timed out") {
-                    Err(PluginError::Timeout(request.url.clone()))
-                } else {
-                    Err(PluginError::Network(message))
-                }
-            }
+            builder
         }
+        .send()
+        .map_err(|error| {
+            if error.is_timeout() {
+                PluginError::Timeout(request.url.clone())
+            } else {
+                PluginError::Network(error.to_string())
+            }
+        })?;
+
+        let status = response.status();
+        let status_code = status.as_u16();
+        let final_url = response.url().to_string();
+        let headers = response
+            .headers()
+            .iter()
+            .filter_map(|(name, value)| {
+                value
+                    .to_str()
+                    .ok()
+                    .map(|value| (name.as_str().to_string(), value.to_string()))
+            })
+            .collect();
+        let body = response
+            .text()
+            .map_err(|error| PluginError::Network(error.to_string()))?;
+
+        if !status.is_success() {
+            return Err(if status_code == 429 {
+                PluginError::RateLimited {
+                    retry_after_ms: Some(2_000),
+                }
+            } else {
+                PluginError::HttpStatus {
+                    status: status_code,
+                    url: request.url.clone(),
+                }
+            });
+        }
+
+        Ok(HttpResponse {
+            status: status_code,
+            headers,
+            body,
+            final_url,
+        })
     }
 }
