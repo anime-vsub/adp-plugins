@@ -13,7 +13,7 @@
 //! HTML/feed the server sends.
 
 use api::{
-    AnimeStatus, CategoryLink, ContentRating, FilterValue, KeyValue, MediaCard, PluginError, Result,
+    AnimeStatus, CategoryLink, ContentRating, FilterValue, KeyValue, LocalizedTitle, MediaCard, PluginError, Result,
 };
 
 pub const BASE_URL: &str = "https://www.asup.autos";
@@ -84,6 +84,24 @@ pub fn split_title(raw: &str) -> (Option<String>, Option<String>, Option<u32>, O
     let en = if rest.is_empty() { None } else { Some(rest) };
 
     (vn, en, year, episode)
+}
+
+/// Converts the source's two title parts into explicit language-tagged entries.
+pub fn titles_from_split(vn: Option<String>, en: Option<String>) -> Vec<LocalizedTitle> {
+    let mut titles = Vec::new();
+    if let Some(title) = vn.filter(|value| !value.trim().is_empty()) {
+        titles.push(LocalizedTitle {
+            language: Some("vi".to_string()),
+            title: title.trim().to_string(),
+        });
+    }
+    if let Some(title) = en.filter(|value| !value.trim().is_empty()) {
+        titles.push(LocalizedTitle {
+            language: Some("en".to_string()),
+            title: title.trim().to_string(),
+        });
+    }
+    titles
 }
 
 fn extract_year(text: &str) -> (String, Option<u32>) {
@@ -634,8 +652,7 @@ pub fn card_from_feed_entry(
         url: url.to_string(),
         title: display,
         original_title: Some(title_raw.trim().to_string()),
-        title_vn: vn,
-        title_en: en,
+        titles: titles_from_split(vn, en),
         poster: poster.clone(),
         backdrop: poster,
         synopsis,
@@ -1176,8 +1193,7 @@ dakedo shitsumon aru - So what s wrong with getting reborn as a goblin (2026) [T
             url: format!("https://www.asup.autos/{id}.html"),
             title: title.to_string(),
             original_title: None,
-            title_vn: None,
-            title_en: None,
+            titles: Vec::new(),
             poster: None,
             backdrop: None,
             synopsis: None,

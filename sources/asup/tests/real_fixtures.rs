@@ -86,7 +86,10 @@ fn real_feed_entries_become_cards() {
     let first = &cards[0];
     assert!(!first.title.is_empty());
     assert!(first.url.starts_with("http"));
-    assert!(first.title_vn.is_some(), "VN/EN split expected: {first:?}");
+    assert!(
+        !first.titles.is_empty(),
+        "language-tagged alternate titles expected: {first:?}"
+    );
     assert!(first.poster.is_some(), "poster from entry body");
 }
 

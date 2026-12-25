@@ -16,8 +16,8 @@ nsfw = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-sdk = { git = "https://github.com/anime-vsub/adp_plugin_sdk", branch = "main" }
-api = { git = "https://github.com/anime-vsub/adp_plugin_sdk", branch = "main" }
+sdk = { path = "../../../adp-sdk/sdk" }
+api = { path = "../../../adp-sdk/api" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
