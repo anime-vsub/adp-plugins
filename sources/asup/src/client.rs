@@ -87,10 +87,18 @@ impl NativeTransport {
     fn send_once(&self, request: &HttpRequest) -> Result<HttpResponse> {
         let timeout = Duration::from_millis(request.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS));
 
-        let mut builder = match request.method {
-            HttpMethod::Get => self.client.get(&request.url),
-            HttpMethod::Post => self.client.post(&request.url),
+        let method = match request.method {
+            HttpMethod::Get => reqwest::Method::GET,
+            HttpMethod::Post => reqwest::Method::POST,
+            HttpMethod::Head => reqwest::Method::HEAD,
+            HttpMethod::Put => reqwest::Method::PUT,
+            HttpMethod::Delete => reqwest::Method::DELETE,
+            HttpMethod::Patch => reqwest::Method::PATCH,
+            HttpMethod::Options => reqwest::Method::OPTIONS,
+            HttpMethod::Connect => reqwest::Method::CONNECT,
+            HttpMethod::Trace => reqwest::Method::TRACE,
         };
+        let mut builder = self.client.request(method, &request.url);
         for (name, value) in &request.headers {
             builder = builder.header(name, value);
         }
