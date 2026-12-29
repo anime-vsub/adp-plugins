@@ -1,0 +1,20 @@
+{
+  "plugins": [
+    {
+      "abi_version": 1,
+      "description": "Nguồn anime vietsub/thuyết minh tổng hợp.",
+      "file": "asup.adp",
+      "icon": "https://raw.githubusercontent.com/anime-vsub/adp-plugins/main/public/asup.png",
+      "id": "asup",
+      "languages": [
+        "vi"
+      ],
+      "name": "Asupnimer",
+      "nsfw": false,
+      "size": 2588260,
+      "url": "https://raw.githubusercontent.com/anime-vsub/adp-plugins/main/public/asup.adp",
+      "version": "0.1.0"
+    }
+  ],
+  "schema_version": 1
+}

@@ -1,0 +1,6 @@
+target/
+*.wasm
+**/target/
+*.adp
+!public/*.adp
+sources/*/manifest.json

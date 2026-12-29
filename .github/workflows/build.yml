@@ -1,0 +1,54 @@
+name: Build plugins
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install adp CLI
+        run: cargo install --git https://github.com/anime-vsub/adp_plugin_sdk cli --force
+
+      - name: Check Cargo.toml and source code
+        run: adp repo check
+
+      - name: Format, clippy and tests
+        run: |
+          set -euo pipefail
+          for dir in sources/*; do
+            [ -f "$dir/Cargo.toml" ] || continue
+            [ -f "$dir/src/lib.rs" ] || continue
+            echo "::group::checks in $dir"
+            (cd "$dir" && cargo fmt -- --check)
+            (cd "$dir" && cargo clippy --target wasm32-unknown-unknown -- -D warnings)
+            (cd "$dir" && cargo test)
+            echo "::endgroup::"
+          done
+
+      - name: Build plugin packages
+        run: |
+          BASE_URL="https://raw.githubusercontent.com/${{ github.repository }}/gh-pages"
+          adp repo build --base-url "$BASE_URL"
+
+      - name: Publish public to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public
+          publish_branch: gh-pages
+          force_orphan: true
