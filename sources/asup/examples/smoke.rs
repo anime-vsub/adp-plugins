@@ -11,8 +11,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let provider = AsupProvider::with_native_transport();
     println!(
         "source: {} v{}",
-        provider.meta().name,
-        provider.meta().version
+        adp_asup::SOURCE_ID,
+        env!("CARGO_PKG_VERSION")
     );
 
     println!("\n== home");

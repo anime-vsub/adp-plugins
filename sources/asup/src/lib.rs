@@ -19,8 +19,8 @@ use std::sync::Mutex;
 
 use api::{
     HomeFeed, HomeSection, Listing, ListingKind, MediaCard, MediaDetail, MediaRef, PagedRequest,
-    PluginError, ResolvedStream, Result, SearchPage, SearchQuery, SourceMeta, SourcePlugin,
-    StreamRequest, StreamSource,
+    PluginError, ResolvedStream, Result, SearchPage, SearchQuery, SourcePlugin, StreamRequest,
+    StreamSource,
 };
 
 pub const SOURCE_ID: &str = "asup";
@@ -286,18 +286,6 @@ fn parse_feed(body: &str) -> Result<Vec<FeedEntry>> {
 }
 
 impl SourcePlugin for AsupProvider {
-    fn meta(&self) -> SourceMeta {
-        SourceMeta {
-            id: SOURCE_ID.to_string(),
-            name: "Asupnimer".to_string(),
-            version: env!("CARGO_PKG_VERSION").to_string(),
-            homepage: html::BASE_URL.to_string(),
-            description: Some("Nguồn anime vietsub/thuyết minh tổng hợp.".to_string()),
-            languages: vec!["vi".to_string()],
-            nsfw: Some(false),
-        }
-    }
-
     fn get_home(&self) -> Result<HomeFeed> {
         let mut sections = Vec::new();
         for (label, title) in HOME_LABELS {
