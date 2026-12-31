@@ -1,0 +1,36 @@
+[package]
+name = "adp_anime47"
+version = "0.1.0"
+edition = "2021"
+description = "Nguồn anime vietsub Anime47."
+homepage = "https://anime47.best"
+license = "MIT"
+
+[package.metadata.adp]
+id = "anime47"
+name = "Anime47"
+languages = ["vi"]
+nsfw = false
+settings = [
+    { id = "login", title = "Tài khoản", description = "Email hoặc tên đăng nhập Anime47", kind = "text" },
+    { id = "password", title = "Mật khẩu", description = "Mật khẩu tài khoản Anime47 (lưu trong cài đặt plugin)", kind = "secret" },
+]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sdk = { git = "https://github.com/anime-vsub/adp_plugin_sdk", branch = "main" }
+api = { git = "https://github.com/anime-vsub/adp_plugin_sdk", branch = "main" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+testkit = { git = "https://github.com/anime-vsub/adp_plugin_sdk", branch = "main" }
+
+[profile.release]
+trim-paths = "object"
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true
